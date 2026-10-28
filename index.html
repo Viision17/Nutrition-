@@ -610,7 +610,7 @@ body[data-sec="gym"]{background:repeating-linear-gradient(45deg,rgba(255,255,255
   }
 
   var fe=function(x){return x.toLocaleString("fr-FR",{style:"currency",currency:"EUR"})};
-  function isRecEntry(e){var p=prodOf(e);return !!e.ing||!!(p&&p.rec)}
+  function isRecEntry(e){var p=prodOf(e);return !!e.ing||!!(p&&p.rec&&!p.simple)}
   function prodOf(e){
     for(var i=0;i<D.products.length;i++){var p=D.products[i];if(e.pid?p.id===e.pid:p.name===e.name)return p}
     return null;
@@ -618,6 +618,10 @@ body[data-sec="gym"]{background:repeating-linear-gradient(45deg,rgba(255,255,255
   function cost(e){
     if(e.ing){var c0=0,ok0=true;e.ing.forEach(function(i){var x=cost(i);c0+=x.c;if(!x.ok)ok0=false});return {c:c0/(e.pn||1)*e.q,ok:ok0}}
     var pr=prodOf(e);
+    if(pr&&pr.rec&&pr.simple){
+      if(pr.price>0)return {c:pr.price*e.q,ok:true};
+      MISS[pr.id]=pr;return {c:0,ok:false};
+    }
     if(pr&&pr.rec){
       var c=0,ok=true;
       pr.ing.forEach(function(i){var x=cost(i);c+=x.c;if(!x.ok)ok=false});
@@ -748,14 +752,15 @@ body[data-sec="gym"]{background:repeating-linear-gradient(45deg,rgba(255,255,255
       pl.forEach(function(p){h+='<div class="it"><span class="n">'+esc(p.name)+'</span><span class="k">'+(p.ok?fe(p.c):'prix ?')+'</span><span class="m">'+Math.round(p.qb*10)/10+' '+p.u+'</span></div>'});
     }
     var list={},miss=0;
-    Object.keys(prods).forEach(function(k){var pr=prodOf({pid:prods[k].pid,name:prods[k].name});if(pr&&!pr.rec)list[pr.id]=pr});
-    Object.keys(MISS).forEach(function(id){if(!MISS[id].rec)list[id]=MISS[id]});
+    Object.keys(prods).forEach(function(k){var pr=prodOf({pid:prods[k].pid,name:prods[k].name});if(pr&&(!pr.rec||pr.simple))list[pr.id]=pr});
+    Object.keys(MISS).forEach(function(id){if(!MISS[id].rec||MISS[id].simple)list[id]=MISS[id]});
     var arr=Object.keys(list).map(function(k){return list[k]});
     arr.forEach(function(p){if(!(p.price>0))miss++});
     arr.sort(function(a,b){return (a.price>0)-(b.price>0)});
     if(arr.length){
       h+='<details class="dtl" style="margin-top:12px"'+(miss?' open':'')+'><summary>Prix des produits'+(miss?' ('+miss+' à compléter)':'')+'</summary><p class="sum">Indique le prix comme affiché en magasin : au kg / L, ou celui du paquet avec son poids. Le coût est calculé sur ce que tu manges (1,99 €/kg : 100 g = 0,20 €).</p>';
       arr.forEach(function(p){
+        if(p.simple){h+='<div class="pr"><div class="n">'+esc(p.name)+'<small>Recette : prix par portion</small></div><div class="row"><input class="pp" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Prix par portion (€)" value="'+(p.price>0?p.price:'')+'" aria-label="Prix par portion de '+esc(p.name)+'"><button class="pri" data-setrp="'+p.id+'">OK</button></div></div>';return}
         var pk=pkm({pq:p.pq,pm:p.pn?"pk":undefined}),isml=p.u==="ml";
         h+='<div class="pr"><div class="n">'+esc(p.name)+'</div>'+(p.psrc&&p.price>0?'<small>Prix relevé : '+esc(p.psrc)+'</small>':'')+'<div class="row"><input class="pp" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Prix (€)" value="'+(p.price>0?p.price:'')+'" aria-label="Prix de '+esc(p.name)+'"><select class="pm" aria-label="Type de prix"><option value="kg">€ '+(isml?'au L':'au kg')+'</option><option value="pk"'+(pk?' selected':'')+'>€ le paquet</option></select></div><div class="row"><select class="pu" aria-label="Unité du produit"><option value="g"'+(isml?'':' selected')+'>g</option><option value="ml"'+(isml?' selected':'')+'>mL</option></select><input class="pqi" type="number" min="0" step="any" inputmode="decimal" placeholder="Quantité du paquet" value="'+(pk?p.pq:'')+'"'+(pk?'':' hidden')+' aria-label="Quantité du paquet"><button class="pri" data-setprice="'+p.id+'">OK</button></div></div>';
       });
@@ -849,10 +854,12 @@ body[data-sec="gym"]{background:repeating-linear-gradient(45deg,rgba(255,255,255
       h='<h2>'+esc(sel.name)+'</h2>'+(msg?'<p class="sum">'+esc(msg)+'</p>':'')+'<p class="sum">Pour '+per(sel)+' : '+sel.k100+' kcal, P '+sel.p100+' g, G '+sel.c100+' g, L '+sel.l100+' g</p>'+
         (sel.pw&&(sel.u||"g")==="g"?
           '<div class="g2">'+fld("qq","Quantité",sel.lastq!=null?sel.lastq:((sel.lastu||"piece")==="piece"?1:100))+'<label>Unité<select id="qu"><option value="piece"'+((sel.lastu||"piece")==="piece"?' selected':'')+'>pièce (≈ '+sel.pw+' g)</option><option value="g"'+(sel.lastu==="g"?' selected':'')+'>g</option></select></label></div>':
-          fld("qq","Quantité ("+ul(sel.u)+")",sel.lastq!=null?sel.lastq:(sel.u==="portion"?1:100)))+'<p class="sum" id="prev2"></p>'+(sel.rec&&!recMode?adjHtml():'')+
+          fld("qq","Quantité ("+ul(sel.u)+")",sel.lastq!=null?sel.lastq:(sel.u==="portion"?1:100)))+'<p class="sum" id="prev2"></p>'+(sel.rec&&!sel.simple&&!recMode?adjHtml():'')+
         '<div class="foot"><button id="back">Retour</button><button class="pri" id="addok">'+(recMode?'Ajouter à la recette':'Ajouter')+'</button></div>';
+    }else if(view==="rec"&&rd.simple){
+      h=simpleForm();
     }else if(view==="rec"){
-      h='<h2>'+(editE?'Modifier pour ce repas':(editR?'Modifier la recette':'Nouvelle recette'))+'</h2>'+(editE?'<p class="sum">'+esc(rd.name)+' · '+rd.portions+' portion'+(rd.portions>1?'s':'')+'. La recette enregistrée ne change que si tu choisis « Aussi mettre à jour la recette ».</p>':fld("rn","Nom de la recette",rd.name,'type="text"'))+'<p class="sec">Ingrédients</p>';
+      h='<h2>'+(editE?'Modifier pour ce repas':(editR?'Modifier la recette':'Nouvelle recette'))+'</h2>'+((!editE&&!editR)?modeSeg():'')+(editE?'<p class="sum">'+esc(rd.name)+' · '+rd.portions+' portion'+(rd.portions>1?'s':'')+'. La recette enregistrée ne change que si tu choisis « Aussi mettre à jour la recette ».</p>':fld("rn","Nom de la recette",rd.name,'type="text"'))+'<p class="sec">Ingrédients</p>';
       if(!rd.ing.length)h+='<div class="empty">Ajoute les ingrédients un par un.</div>';
       rd.ing.forEach(function(e,i){
         h+='<div class="it" style="grid-template-columns:1fr auto auto"><span>'+esc(e.name)+'<span class="qd" style="justify-content:flex-start;margin-top:4px"><input class="iq" data-i="'+i+'" type="number" min="0" step="any" inputmode="decimal" value="'+e.q+'" style="width:84px;min-height:36px" aria-label="Quantité de '+esc(e.name)+'"> '+ul(e.u)+'</span></span><b>'+Math.round(v(e,"k"))+' kcal</b><button class="del" data-rdel="'+i+'" aria-label="Retirer '+esc(e.name)+'">Retirer</button></div>';
@@ -895,6 +902,30 @@ body[data-sec="gym"]{background:repeating-linear-gradient(45deg,rgba(255,255,255
     }
     save();recMode=false;editE=null;$("dlg").close();all();
   }
+  function modeSeg(){return '<div class="seg" role="group" aria-label="Type de recette"><button data-rm="ing" aria-pressed="'+!rd.simple+'">Avec ingrédients</button><button data-rm="mac" aria-pressed="'+!!rd.simple+'">Macros seulement</button></div>'}
+  function simpleForm(){
+    var m=rd.m||(rd.m={});
+    return '<h2>'+(editR?'Modifier la recette':'Nouvelle recette')+'</h2>'+(editR?'':modeSeg())+'<p class="sum">Saisis directement les valeurs pour 1 portion. Si tu laisses les calories vides, elles sont calculées avec les macros.</p>'+
+      fld("rn","Nom de la recette",rd.name,'type="text"')+
+      '<div class="g2">'+fld("mk","Calories (kcal)",m.k)+fld("mP","Protéines (g)",m.p)+fld("mG","Glucides (g)",m.c)+fld("mL","Lipides (g)",m.l)+'</div>'+
+      fld("mF","Fibres (g, facultatif)",m.f)+fld("mpr","Prix par portion (€, facultatif)",m.price)+
+      '<p class="err" id="err" role="alert"></p><div class="foot"><button id="reccancel">Annuler</button><button class="pri" id="recsave">Enregistrer la recette</button></div>';
+  }
+  function saveSimple(){
+    var nm=(rd.name||"").trim(),m=rd.m||{},p=num(m.p),c=num(m.c),l=num(m.l),k=num(m.k),er=$("err");
+    if(!nm){er.textContent="Donne un nom à la recette.";return}
+    if(!(k>0))k=4*p+4*c+9*l;
+    if(!(k>0)){er.textContent="Indique au moins les calories ou un macro.";return}
+    var vals={k100:r1(k),p100:r1(p),c100:r1(c),l100:r1(l),f100:r1(num(m.f))},pr=num(m.price);
+    if(editR&&editR.simple){
+      var on=editR.name;editR.name=nm;Object.assign(editR,vals);if(pr>0)editR.price=pr;else delete editR.price;
+      propagate(editR,on);save();recMode=false;editR=null;$("dlg").close();all();return;
+    }
+    var rp={id:uid(),code:"",name:nm,u:"portion",rec:true,simple:true,portions:1,ing:[]};
+    Object.assign(rp,vals);if(pr>0)rp.price=pr;
+    D.products.push(rp);save();recMode=false;renderRecs();
+    if(dm){sel=rp;view="qty";renderDlg()}else{$("dlg").close();all()}
+  }
   function adjVals(){
     var t={k:0,p:0,c:0,l:0,f:0},n=sel.portions||1;
     adj.forEach(function(i){["k","p","c","l","f"].forEach(function(x){t[x]+=v(i,x)})});
@@ -920,7 +951,7 @@ body[data-sec="gym"]{background:repeating-linear-gradient(45deg,rgba(255,255,255
     $("reclist").innerHTML=r.length?r.map(function(p){
       var o=!!openR[p.id];
       var h='<div class="rrec"><button class="mtog" data-rtog="'+p.id+'" aria-expanded="'+o+'"><span class="rn"><b>'+esc(p.name)+'</b><small>'+Math.round(p.k100)+' kcal · P '+r1(p.p100)+' · G '+r1(p.c100)+' · L '+r1(p.l100)+' par portion</small></span><span class="chev" aria-hidden="true">›</span></button>';
-      if(o)h+='<div class="mbody"><p class="sum">'+p.portions+' portion'+(p.portions>1?'s':'')+'</p>'+p.ing.map(function(i){return '<div class="lmi">'+esc(i.name)+' <small>'+i.q+' '+ul(i.u)+'</small></div>'}).join("")+'<div class="foot" style="justify-content:flex-start"><button class="gh" data-redit="'+p.id+'">Modifier</button><button class="del" data-prdel="'+p.id+'">Supprimer</button></div></div>';
+      if(o)h+='<div class="mbody"><p class="sum">'+(p.simple?'Macros saisies directement, sans ingrédients'+(p.price>0?' · '+fe(p.price)+' par portion':''):p.portions+' portion'+(p.portions>1?'s':''))+'</p>'+(p.ing||[]).map(function(i){return '<div class="lmi">'+esc(i.name)+' <small>'+i.q+' '+ul(i.u)+'</small></div>'}).join("")+'<div class="foot" style="justify-content:flex-start"><button class="gh" data-redit="'+p.id+'">Modifier</button><button class="del" data-prdel="'+p.id+'">Supprimer</button></div></div>';
       return h+'</div>';
     }).join(""):'<div class="empty">Aucune recette enregistrée.</div>';
   }
@@ -1098,6 +1129,7 @@ body[data-sec="gym"]{background:repeating-linear-gradient(45deg,rgba(255,255,255
     else if(t.dataset.wmode){wmode=t.dataset.wmode;renderW()}
     else if(t.dataset.day){date=t.dataset.day;all()}
     else if(t.dataset.pmode){pmode=t.dataset.pmode;renderPrix()}
+    else if(t.dataset.setrp){var rp0=D.products.filter(function(x){return x.id===t.dataset.setrp})[0],pv0=num(t.closest(".pr").querySelector(".pp").value);if(rp0){if(pv0>0)rp0.price=pv0;else delete rp0.price;save();all()}}
     else if(t.dataset.setprice){
       var row=t.closest(".pr"),pr2=D.products.filter(function(x){return x.id===t.dataset.setprice})[0],a2=num(row.querySelector(".pp").value),b2=row.querySelector(".pm").value==="kg"?1000:num(row.querySelector(".pqi").value);
       if(pr2){delete pr2.psrc;delete pr2.pn;pr2.u=row.querySelector(".pu").value;if(pr2.u==="ml")delete pr2.pw;if(a2>0&&b2>0){pr2.price=a2;pr2.pq=b2}else{delete pr2.price;delete pr2.pq}save();renderPrix()}
@@ -1139,16 +1171,18 @@ body[data-sec="gym"]{background:repeating-linear-gradient(45deg,rgba(255,255,255
     }
     else if(t.dataset.redit){
       var re=D.products.filter(function(x){return x.id===t.dataset.redit})[0];
-      if(re){editR=re;editP=null;recMode=true;dm="";rd={name:re.name,portions:re.portions,ing:JSON.parse(JSON.stringify(re.ing))};view="rec";renderDlg();$("dlg").showModal()}
+      if(re){editR=re;editP=null;recMode=true;dm="";rd=re.simple?{name:re.name,simple:true,portions:1,ing:[],m:{k:re.k100,p:re.p100,c:re.c100,l:re.l100,f:re.f100,price:re.price}}:{name:re.name,portions:re.portions,ing:JSON.parse(JSON.stringify(re.ing))};view="rec";renderDlg();$("dlg").showModal()}
     }
     else if(t.dataset.copy){var lm2=lastMeal();if(lm2){var Lc=log(true);lm2.items.forEach(function(e){Lc[dm].push(Object.assign({},e,{id:uid()}))});save();stopScan();$("dlg").close();all()}}
     else if(t.dataset.recent){var e2=rcList[+t.dataset.recent].e;sel={name:e2.name,pid:e2.pid,u:e2.u==="piece"?"g":e2.u,pw:e2.pw,lastu:e2.u==="piece"?"piece":"g",k100:e2.k100,p100:e2.p100,c100:e2.c100,l100:e2.l100,f100:e2.f100,lastq:e2.q};view="qty";renderDlg()}
     else if(t.dataset.newrec){editR=null;editP=null;recMode=true;rd={name:"",portions:1,ing:[]};if(!$("dlg").open){dm="";$("dlg").showModal()}view="rec";renderDlg()}
+    else if(t.dataset.rm){rd.simple=t.dataset.rm==="mac";renderDlg()}
     else if(t.id==="recadd"){view="pick";msg="";renderDlg()}
     else if(t.id==="backrec"){view="rec";renderDlg()}
     else if(t.dataset.rdel){rd.ing.splice(+t.dataset.rdel,1);renderDlg()}
     else if(t.id==="reccancel"){if(editE){editE=null;recMode=false;$("dlg").close();return}editR=null;recMode=false;if(dm){view="pick";msg="";renderDlg()}else $("dlg").close()}
     else if(editE&&(t.id==="recsave"||t.id==="recsave2")){applyEntryEdit(t.id==="recsave2")}
+    else if(t.id==="recsave"&&rd.simple){saveSimple()}
     else if(t.id==="recsave"){
       var nm=(rd.name||"").trim(),n=rd.portions>0?rd.portions:1;
       if(!nm||!rd.ing.length){$("err").textContent="Indique un nom et au moins un ingrédient.";return}
@@ -1192,6 +1226,7 @@ body[data-sec="gym"]{background:repeating-linear-gradient(45deg,rgba(255,255,255
     else if(t.id==="qu"){$("qq").value=t.value==="piece"?1:100;updPrev()}
     else if(t.id==="rn")rd.name=t.value;
     else if(t.id==="rp"){rd.portions=num(t.value);updRec()}
+    else if({mk:1,mP:1,mG:1,mL:1,mF:1,mpr:1}[t.id]){rd.m=rd.m||{};rd.m[{mk:"k",mP:"p",mG:"c",mL:"l",mF:"f",mpr:"price"}[t.id]]=t.value}
   });
   document.addEventListener("change",function(e){
     var t=e.target;
