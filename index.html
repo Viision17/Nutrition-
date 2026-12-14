@@ -154,13 +154,13 @@ body[data-sec="gym"]{background:#0d1015}
 .rbar i{display:block;height:100%;width:0;background:var(--acc)}
 .restbar button{min-height:40px;padding:6px 10px;font-size:.85rem}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
-.legend{height:8px;border-radius:99px;background:linear-gradient(90deg,hsl(50,85%,55%),hsl(5,85%,55%));margin:12px 0 4px}
+.legend{height:8px;border-radius:99px;background:linear-gradient(90deg,#5b6673,hsl(28,92%,46%),hsl(6,92%,46%));margin:12px 0 4px}
 .lg{display:flex;justify-content:space-between;font-size:.75rem;color:var(--mut)}
 .bodyfigs{display:flex;gap:10px;justify-content:center;margin:4px auto 2px;max-width:400px}
 .bodyfig{flex:1;max-width:190px;text-align:center}
 .bodyph{position:relative;aspect-ratio:1/2;border-radius:14px;overflow:hidden;background:#0d1015}
 .bodyph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.bodyph svg{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen;pointer-events:none}
+.bodyph svg{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply;pointer-events:none}
 .bodyfig figcaption{font-size:.78rem;color:var(--mut);margin-top:5px}
 .bdg{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.8rem;font-weight:600}
 .wst .bdg{display:inline-block;margin-top:4px}
@@ -1622,7 +1622,7 @@ function kcalOf(s){
   return Math.round(5*w*Math.max(0,(s.end-s.start)/3600000-cm/60)+ck);
 }
 var est1=function(w,r){return w>0?w*(1+(r>1?r/30:0)):0};
-function heat(n){var r=Math.min(1,n/16);return "hsl("+Math.round(50-45*r)+",85%,55%)"}
+function heat(n){if(!n)return "#5b6673";var r=Math.min(1,n/16);return "hsl("+Math.round(28-22*r)+",92%,50%)"}
 
 /* ---------- État ---------- */
 var replI=null,noteI=null,gv="home",eid=null,arm="",statM=mkey(Date.now()),pickSel=[],pickQ="",pickG="",addMenu=null;
@@ -1863,43 +1863,61 @@ function vHist(){
   return h;
 }
 function body(ct,heat){
-  /* Photos réalistes (body-front.svg / body-back.svg) + zones musculaires
-     superposées en transparence : la couleur heat() ressort d'autant plus
-     que le groupe a été travaillé. Coordonnées en % de la photo
-     (viewBox 100×200, photo au format 1:2), ellipses floutées. */
+  /* Écorché anatomique gris (body-front.svg / body-back.svg, planche type
+     anatomie) + muscles travaillés colorés en rouge par-dessus, en
+     multiply pour garder le dessin des fibres : négligé = gris,
+     très travaillé = rouge vif, comme les planches musculaires.
+     Coordonnées en % de l'image (viewBox 100×200, image au format 1:2),
+     formes épousant les muscles, légèrement floutées. */
   var Z={
    front:[
-    ["Trapèzes",41,39,9,3.2,-16],["Trapèzes",59,39,9,3.2,16],
-    ["Épaules",29,47,5.5,8.5,-8],["Épaules",71,47,5.5,8.5,8],
-    ["Pectoraux",41,53,10,8,0],["Pectoraux",59,53,10,8,0],
-    ["Biceps",26.5,64,4.2,10.5,-6],["Biceps",73.5,64,4.2,10.5,6],
-    ["Avant-bras",20,88,3.6,12.5,-10],["Avant-bras",80,88,3.6,12.5,10],
-    ["Abdos",50,74,13,15,0],
-    ["Quadriceps",39,122,9.5,14,0,.5],["Quadriceps",61,122,9.5,14,0,.5],
-    ["Mollets",36.5,164,5.5,17,0],["Mollets",63.5,164,5.5,17,0]
+    ["Trapèzes","M31,33 L44,29 L47,34 L36,37 Z"],
+    ["Trapèzes","M69,33 L56,29 L53,34 L64,37 Z"],
+    ["Épaules",20,41,4.6,7.5,-6],
+    ["Épaules",80,41,4.6,7.5,6],
+    ["Pectoraux","M49,36 L38,34 L27,38 L24,45 L29,52 L38,54 L47,52 L49,47 Z"],
+    ["Pectoraux","M51,36 L62,34 L73,38 L76,45 L71,52 L62,54 L53,52 L51,47 Z"],
+    ["Biceps",19.5,58,3.8,10,-4],
+    ["Biceps",80.5,58,3.8,10,4],
+    ["Avant-bras",15,84,4,12,-8],
+    ["Avant-bras",85,84,4,12,8],
+    ["Quadriceps","M28,102 L36,98 L45,100 L47,108 L45,132 L38,139 L32,134 L28,120 Z"],
+    ["Quadriceps","M72,102 L64,98 L55,100 L53,108 L55,132 L62,139 L68,134 L72,120 Z"],
+    ["Mollets",37,157,6.5,15,0],
+    ["Mollets",63,157,6.5,15,0],
+    ["Abdos","M40,57 L44,49 L50,48 L56,49 L60,57 L59,83 L54,94 L50,96 L46,94 L41,83 Z"]
    ],
    back:[
-    ["Trapèzes",50,42,11.5,11.5,0],
-    ["Dos",39,64,8,17.5,8],["Dos",61,64,8,17.5,-8],
-    ["Épaules",25.5,45,5.2,8.5,-6],["Épaules",74.5,45,5.2,8.5,6],
-    ["Triceps",22.5,63,4.6,12.5,-5],["Triceps",77.5,63,4.6,12.5,5],
-    ["Avant-bras",20.5,88,3.6,11.5,-4],["Avant-bras",79.5,88,3.6,11.5,4],
-    ["Fessiers",40,102,9.5,9,0,.5],["Fessiers",60,102,9.5,9,0,.5],
-    ["Ischio-jambiers",38,130,8.5,13,0,.55],["Ischio-jambiers",62,130,8.5,13,0,.55],
-    ["Mollets",36,162,6,17,0],["Mollets",64,162,6,17,0]
+    ["Épaules",23.5,42,6,8,-6],
+    ["Épaules",76.5,42,6,8,6],
+    ["Dos","M29,50 L44,50 L48,62 L44,82 L36,87 L31,76 L29,62 Z"],
+    ["Dos","M71,50 L56,50 L52,62 L56,82 L64,87 L69,76 L71,62 Z"],
+    ["Triceps",19.5,61,4.5,11,-4],
+    ["Triceps",80.5,61,4.5,11,4],
+    ["Avant-bras",14.5,86,4,12,-6],
+    ["Avant-bras",85.5,86,4,12,6],
+    ["Fessiers","M32,86 L39,82 L47,84 L49,91 L48,103 L40,108 L33,102 L30,94 Z"],
+    ["Fessiers","M68,86 L61,82 L53,84 L51,91 L52,103 L60,108 L67,102 L70,94 Z"],
+    ["Ischio-jambiers","M31,110 L38,106 L45,108 L47,114 L45,136 L37,141 L32,134 L30,122 Z"],
+    ["Ischio-jambiers","M69,110 L62,106 L55,108 L53,114 L55,136 L63,141 L68,134 L70,122 Z"],
+    ["Mollets",38,155,6.5,13,0],
+    ["Mollets",62,155,6.5,13,0],
+    ["Trapèzes","M50,23 L37,33 L30,39 L41,44 L50,66 L59,44 L70,39 L63,33 Z"]
    ]};
   function fig(src,label,zones){
     var o='<figure class="bodyfig" style="margin:0"><div class="bodyph">';
     o+='<img src="'+src+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
-    o+='<svg viewBox="0 0 100 200" preserveAspectRatio="none" aria-hidden="true"><defs><filter id="bz'+label+'" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.6"/></filter></defs><g filter="url(#bz'+label+')">';
+    o+='<svg viewBox="0 0 100 200" preserveAspectRatio="none" aria-hidden="true"><defs><filter id="bz'+label+'" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.1"/></filter></defs><g filter="url(#bz'+label+')">';
     zones.forEach(function(z){
-      var n=ct[z[0]]||0,op=(n?(.15+.42*Math.min(1,n/16)):.06)*(z[6]||1);
-      o+='<ellipse cx="'+z[1]+'" cy="'+z[2]+'" rx="'+z[3]+'" ry="'+z[4]+'"'+(z[5]?' transform="rotate('+z[5]+' '+z[1]+' '+z[2]+')"':'')+' fill="'+heat(n)+'" fill-opacity="'+op.toFixed(2)+'"/>';
+      var n=ct[z[0]]||0;if(!n)return;
+      var op=.22+.63*Math.min(1,n/16),fill=' fill="'+heat(n)+'" fill-opacity="'+op.toFixed(2)+'"/>';
+      o+=typeof z[1]==="string"?'<path d="'+z[1]+'"'+fill
+        :'<ellipse cx="'+z[1]+'" cy="'+z[2]+'" rx="'+z[3]+'" ry="'+z[4]+'"'+(z[5]?' transform="rotate('+z[5]+' '+z[1]+' '+z[2]+')"':'')+fill;
     });
     return o+'</g></svg></div><figcaption>'+label+'</figcaption></figure>';
   }
   var worked=Object.keys(ct).filter(function(g){return ct[g]>0}).sort(function(a,b){return ct[b]-ct[a]}).slice(0,3);
-  return '<div class="bodyfigs" role="img" aria-label="Corps, face et dos : zones travaillées ce mois-ci'+(worked.length?', surtout '+esc(worked.join(", ")):'')+'">'
+  return '<div class="bodyfigs" role="img" aria-label="Écorché anatomique, face et dos : muscles travaillés en rouge, ce mois-ci'+(worked.length?', surtout '+esc(worked.join(", ")):'')+'">'
     +fig("body-front.svg","Face",Z.front)+fig("body-back.svg","Dos",Z.back)+'</div>';
 }
 
