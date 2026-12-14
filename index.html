@@ -156,6 +156,12 @@ body[data-sec="gym"]{background:#0d1015}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
 .legend{height:8px;border-radius:99px;background:linear-gradient(90deg,hsl(50,85%,55%),hsl(5,85%,55%));margin:12px 0 4px}
 .lg{display:flex;justify-content:space-between;font-size:.75rem;color:var(--mut)}
+.bodyfigs{display:flex;gap:10px;justify-content:center;margin:4px auto 2px;max-width:400px}
+.bodyfig{flex:1;max-width:190px;text-align:center}
+.bodyph{position:relative;aspect-ratio:1/2;border-radius:14px;overflow:hidden;background:#0d1015}
+.bodyph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.bodyph svg{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen;pointer-events:none}
+.bodyfig figcaption{font-size:.78rem;color:var(--mut);margin-top:5px}
 .bdg{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.8rem;font-weight:600}
 .wst .bdg{display:inline-block;margin-top:4px}
 .bdg.up{background:rgba(62,199,143,.18);color:var(--ok)}
@@ -1857,94 +1863,44 @@ function vHist(){
   return h;
 }
 function body(ct,heat){
-  var P=function(d,g){return {d:d,g:g}};
-  /* Demi-corps gauche (côté gauche du dessin), formes musculaires miroitées à droite.
-     Silhouette athlétique : épaules larges, taille marquée, cuisses galbées. */
-  var baseHalf=[
-    /* torse + bassin */
-    "M100 70 L88 72 C74 74 61 80 54 92 C49 101 50 112 54 124 C57 134 60 144 61 154 C61 166 59 178 57 190 L100 192 Z",
-    /* bras : deltoïde + bras + avant-bras */
-    "M55 86 C45 88 38 98 37 112 C36 126 36 142 38 156 L55 160 C57 146 57 130 59 116 C60 104 60 94 62 88 Z",
-    "M38 154 C33 174 29 196 26 218 L41 223 C46 203 51 183 55 161 Z",
-    /* main */
-    "M26 216 C22 228 23 241 29 250 C36 253 44 245 44 230 L41 222 Z",
-    /* cuisse */
-    "M100 190 L58 190 C51 212 51 240 56 264 C59 279 65 291 72 297 L98 297 C100 272 101 230 100 190 Z",
-    /* mollet + tibia */
-    "M72 295 C65 316 65 344 70 370 C72 383 74 392 74 400 L95 400 C95 382 96 342 98 295 Z",
-    /* pied */
-    "M74 398 C67 407 63 415 63 422 C71 429 91 429 95 423 L95 398 Z"
-  ];
-  var head="M100 10 C114 10 122 21 122 35 C122 48 116 58 107 62 C103 64 97 64 93 62 C84 58 78 48 78 35 C78 21 86 10 100 10 Z";
-  var neck="M91 52 C91 60 89 67 81 73 L119 73 C111 67 109 60 109 52 C104 57 96 57 91 52 Z";
-  var DELT="M63 76 C51 75 42 84 40 97 C39 109 45 119 55 124 C61 113 64 99 67 87 Z";
-  var BICEP="M52 112 C44 118 40 131 40 146 C41 156 46 162 53 162 C57 150 58 132 58 118 Z";
-  var FORE="M39 162 C34 180 30 199 28 216 L41 220 C46 203 51 186 54 165 Z";
-  var front=[
-    P(DELT,"Épaules"),
-    /* pectoral : grand pectoral en éventail */
-    P("M100 84 L73 80 C63 84 59 96 62 108 C66 122 82 130 100 127 Z","Pectoraux"),
-    P("M100 70 L87 72 C77 74 69 77 63 81 L72 86 C81 82 90 79 100 78 Z","Trapèzes"),
-    P(BICEP,"Biceps"),
-    P(FORE,"Avant-bras"),
-    /* abdominaux : 4 blocs + obliques */
-    P("M99.5 131 L91.5 131 C89 131 89 143 91.5 143 L99.5 143 Z","Abdos"),
-    P("M99.5 146 L91.5 146 C89 146 89 158 91.5 158 L99.5 158 Z","Abdos"),
-    P("M99.5 161 L91.5 161 C89 161 89 173 91.5 173 L99.5 173 Z","Abdos"),
-    P("M99.5 176 L92.5 176 C90.5 176 90.5 189 92.5 189 L99.5 189 Z","Abdos"),
-    P("M88 127 L77 132 C69 147 66 166 68 188 L87 191 C87 170 87 148 88 127 Z","Abdos"),
-    /* quadriceps : vaste externe + droit fémoral */
-    P("M99 194 L61 194 C54 216 54 244 60 268 C63 279 69 288 78 292 C90 290 97 281 99 269 Z","Quadriceps"),
-    P("M84 200 C76 220 75 250 80 276 C85 284 93 282 96 272 C97 248 94 220 90 202 Z","Quadriceps"),
-    /* mollet face : tibial + jumeau interne */
-    P("M76 301 C70 321 70 347 74 369 C79 376 88 376 92 369 C96 347 95 321 94 301 Z","Mollets")
-  ];
-  var back=[
-    P(DELT,"Épaules"),
-    /* trapèze en losange */
-    P("M100 64 L90 68 C79 72 69 77 60 83 C65 93 77 101 89 114 L100 132 Z","Trapèzes"),
-    /* grand dorsal en aile */
-    P("M100 130 L87 112 C76 102 66 98 59 97 C55 111 56 129 61 145 C65 159 72 172 82 183 L100 191 Z","Dos"),
-    P("M100 152 L88 156 C84 167 85 180 90 190 L100 194 Z","Dos"),
-    P(BICEP,"Triceps"),
-    P(FORE,"Avant-bras"),
-    /* fessier */
-    P("M100 194 L63 196 C54 204 52 223 61 237 C73 248 92 247 100 236 Z","Fessiers"),
-    /* ischio-jambiers : biceps fémoral + semi-tendineux */
-    P("M98 241 L63 241 C57 259 59 281 67 297 C79 303 92 301 98 294 Z","Ischio-jambiers"),
-    P("M84 246 C78 262 78 282 83 295 C89 299 95 295 96 287 C96 272 93 256 90 246 Z","Ischio-jambiers"),
-    /* mollet dos : deux jumeaux */
-    P("M75 305 C67 325 66 349 72 369 C78 376 88 375 93 366 C98 343 96 321 93 305 Z","Mollets"),
-    P("M84 308 C79 326 79 348 83 363 C88 367 93 362 94 352 C94 336 92 320 90 309 Z","Mollets")
-  ];
-  function pair(d,attrs){return '<path d="'+d+'" '+attrs+'/><path d="'+d+'" transform="translate(200 0) scale(-1 1)" '+attrs+'/>'}
-  function fig(ox,list,isFront){
-    var o='<g transform="translate('+ox+' 0)">';
-    o+='<ellipse cx="100" cy="428" rx="72" ry="6" fill="rgba(0,0,0,.35)"/>';
-    baseHalf.forEach(function(d){o+=pair(d,'fill="url(#skin)" stroke="rgba(0,0,0,.55)" stroke-width="1"')});
-    o+='<path d="'+neck+'" fill="url(#skin)" stroke="rgba(0,0,0,.55)" stroke-width="1"/><path d="'+head+'" fill="url(#skin)" stroke="rgba(0,0,0,.55)" stroke-width="1"/>';
-    /* oreilles + mâchoire, pour un visage moins "bonhomme" */
-    o+='<circle cx="79" cy="37" r="3" fill="url(#skin)"/><circle cx="121" cy="37" r="3" fill="url(#skin)"/>';
-    list.forEach(function(m){
-      var c=heat(ct[m.g]||0);
-      o+=pair(m.d,'fill="'+c+'" stroke="rgba(0,0,0,.55)" stroke-width="1"')+pair(m.d,'fill="url(#shade)" stroke="none" pointer-events="none"')+pair(m.d,'fill="url(#lite)" stroke="none" pointer-events="none"');
+  /* Photos réalistes (body-front.svg / body-back.svg) + zones musculaires
+     superposées en transparence : la couleur heat() ressort d'autant plus
+     que le groupe a été travaillé. Coordonnées en % de la photo
+     (viewBox 100×200, photo au format 1:2), ellipses floutées. */
+  var Z={
+   front:[
+    ["Trapèzes",41,39,9,3.2,-16],["Trapèzes",59,39,9,3.2,16],
+    ["Épaules",29,47,5.5,8.5,-8],["Épaules",71,47,5.5,8.5,8],
+    ["Pectoraux",41,53,10,8,0],["Pectoraux",59,53,10,8,0],
+    ["Biceps",26.5,64,4.2,10.5,-6],["Biceps",73.5,64,4.2,10.5,6],
+    ["Avant-bras",20,88,3.6,12.5,-10],["Avant-bras",80,88,3.6,12.5,10],
+    ["Abdos",50,74,13,15,0],
+    ["Quadriceps",39,122,9.5,14,0,.5],["Quadriceps",61,122,9.5,14,0,.5],
+    ["Mollets",36.5,164,5.5,17,0],["Mollets",63.5,164,5.5,17,0]
+   ],
+   back:[
+    ["Trapèzes",50,42,11.5,11.5,0],
+    ["Dos",39,64,8,17.5,8],["Dos",61,64,8,17.5,-8],
+    ["Épaules",25.5,45,5.2,8.5,-6],["Épaules",74.5,45,5.2,8.5,6],
+    ["Triceps",22.5,63,4.6,12.5,-5],["Triceps",77.5,63,4.6,12.5,5],
+    ["Avant-bras",20.5,88,3.6,11.5,-4],["Avant-bras",79.5,88,3.6,11.5,4],
+    ["Fessiers",40,102,9.5,9,0,.5],["Fessiers",60,102,9.5,9,0,.5],
+    ["Ischio-jambiers",38,130,8.5,13,0,.55],["Ischio-jambiers",62,130,8.5,13,0,.55],
+    ["Mollets",36,162,6,17,0],["Mollets",64,162,6,17,0]
+   ]};
+  function fig(src,label,zones){
+    var o='<figure class="bodyfig" style="margin:0"><div class="bodyph">';
+    o+='<img src="'+src+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
+    o+='<svg viewBox="0 0 100 200" preserveAspectRatio="none" aria-hidden="true"><defs><filter id="bz'+label+'" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.6"/></filter></defs><g filter="url(#bz'+label+')">';
+    zones.forEach(function(z){
+      var n=ct[z[0]]||0,op=(n?(.15+.42*Math.min(1,n/16)):.06)*(z[6]||1);
+      o+='<ellipse cx="'+z[1]+'" cy="'+z[2]+'" rx="'+z[3]+'" ry="'+z[4]+'"'+(z[5]?' transform="rotate('+z[5]+' '+z[1]+' '+z[2]+')"':'')+' fill="'+heat(n)+'" fill-opacity="'+op.toFixed(2)+'"/>';
     });
-    /* séparations musculaires fines */
-    var ln='stroke="rgba(0,0,0,.45)" stroke-width="1" fill="none" stroke-linecap="round"';
-    if(isFront){
-      o+='<path d="M100 82 L100 190" '+ln+'/><path d="M64 112 C76 124 88 128 100 127 M136 112 C124 124 112 128 100 127" '+ln+'/>'+
-         '<path d="M89 144.5 L111 144.5 M89 159.5 L111 159.5 M89 174.5 L111 174.5" '+ln+'/>'+
-         '<path d="M70 202 C66 228 67 256 73 280 M130 202 C134 228 133 256 127 280" '+ln+'/>'+
-         '<path d="M72 297 C80 302 92 302 98 297 M128 297 C120 302 108 302 102 297" '+ln+'/>';
-    }else{
-      o+='<path d="M100 64 L100 236" '+ln+'/><path d="M62 238 C76 248 92 248 100 240 M138 238 C124 248 108 248 100 240" '+ln+'/>'+
-         '<path d="M84 306 C82 330 83 352 86 368 M116 306 C118 330 117 352 114 368" '+ln+'/>';
-    }
-    return o+'</g>';
+    return o+'</g></svg></div><figcaption>'+label+'</figcaption></figure>';
   }
-  var defs='<defs><linearGradient id="skin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4c5766"/><stop offset=".5" stop-color="#7d8b9e"/><stop offset="1" stop-color="#333c47"/></linearGradient><linearGradient id="shade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></linearGradient><linearGradient id="lite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".24"/></linearGradient></defs>';
   var worked=Object.keys(ct).filter(function(g){return ct[g]>0}).sort(function(a,b){return ct[b]-ct[a]}).slice(0,3);
-  return '<svg viewBox="0 0 420 442" role="img" aria-label="Schéma du corps, face et dos : zones travaillées ce mois-ci'+(worked.length?', surtout '+esc(worked.join(", ")):'')+'" style="width:100%;max-width:380px;display:block;margin:0 auto">'+defs+fig(0,front,true)+fig(220,back,false)+'<text x="100" y="440" text-anchor="middle" font-size="11" fill="#8b97a7">Face</text><text x="320" y="440" text-anchor="middle" font-size="11" fill="#8b97a7">Dos</text></svg>';
+  return '<div class="bodyfigs" role="img" aria-label="Corps, face et dos : zones travaillées ce mois-ci'+(worked.length?', surtout '+esc(worked.join(", ")):'')+'">'
+    +fig("body-front.svg","Face",Z.front)+fig("body-back.svg","Dos",Z.back)+'</div>';
 }
 
 function vStats(){
